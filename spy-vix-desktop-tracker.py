@@ -300,9 +300,23 @@ class CandlestickCanvas(FigureCanvasQTAgg):
         # axis UTC (+4h vs the ET footer). Pin tz to US/Eastern so the
         # chart axis matches the status bar.
         self.ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M", tz=TIMEZONE))
-        self.ax.xaxis.set_major_locator(mdates.AutoDateLocator())
+        # Fixed 30-minute ticks + identical x-limits on both charts so the
+        # half-hour labels line up vertically between SPY and VIX
+        # (AutoDateLocator picks different tick positions per chart).
+        day = times[0].date()
+        start = TIMEZONE.localize(datetime.combine(day, dt_time(9, 30)))
+        end = TIMEZONE.localize(datetime.combine(day, dt_time(16, 0)))
+        self.ax.set_xlim(mdates.date2num(start), mdates.date2num(end))
+        self.ax.xaxis.set_major_locator(
+            mdates.MinuteLocator(byminute=[0, 30], tz=TIMEZONE)
+        )
         self.fig.autofmt_xdate(rotation=0, ha="center")
         self.fig.tight_layout()
+        # Force identical axes geometry across charts: the right-side y-tick
+        # labels differ in width (SPY ~"600.25" vs VIX ~"15.50"), which
+        # otherwise shifts the plot area horizontally and misaligns the
+        # half-hour ticks between the two charts.
+        self.ax.set_position([0.06, 0.14, 0.86, 0.72])
         self.draw()
 
 
